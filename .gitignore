@@ -37,7 +37,6 @@ env/
 .ruff_cache/
 .mypy_cache/
 .pytest_cache/
-uv.lock
 
 # Project specific - LARGE FILES
 checkpoints/
