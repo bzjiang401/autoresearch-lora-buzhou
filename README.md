@@ -4,6 +4,8 @@
 
 这个项目的目标不是提供一组零散训练脚本，而是把 LoRA 微调做成一个“用户协作启动 + Agent 自主研究闭环”的工具。
 
+本项目为独立实现，设计思路受 [karpathy/autoresearch](https://github.com/karpathy/autoresearch) 启发。
+
 用户负责确认：
 - 训练目标
 - 基础模型
