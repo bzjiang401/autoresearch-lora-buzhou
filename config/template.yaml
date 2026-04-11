@@ -1,8 +1,8 @@
 # config/template.yaml
-# Agent 根据用户选择和本机环境填写此模板
+# Agent 根据用户确认和本机环境填写此模板，生成 config/user_session.yaml
 
 session:
-  goal: "中文医疗问答助手"
+  goal: ""
   goal_confirmed: false
   model_confirmed: false
   data_confirmed: false
@@ -10,7 +10,7 @@ session:
   startup_complete: false
   startup_notes: ""
 
-base_model: "Qwen/Qwen2.5-3B"
+base_model: ""
 
 lora:
   r: 8
@@ -22,11 +22,11 @@ lora:
 
 training:
   learning_rate: 1.0e-4
-  batch_size: 2
-  gradient_accumulation_steps: 4
+  batch_size: 1
+  gradient_accumulation_steps: 8
   num_epochs: 1
   max_seq_length: 512
-  time_budget: 60
+  time_budget: 120
   min_experiments: 6
   strategy: "balanced"
   warmup_ratio: 0.05
@@ -34,14 +34,14 @@ training:
   max_grad_norm: 1.0
   fp16: false
   bf16: true
-  gradient_checkpointing: false
+  gradient_checkpointing: true
   require_mini_smoke_test: false
 
 data:
-  train_file: "data/processed/train.json"
-  val_file: "data/processed/val.json"
+  train_file: ""
+  val_file: ""
   max_samples: null
-  source: "recommended"
+  source: ""
   dataset_name: ""
 
 checkpoint:
@@ -49,7 +49,7 @@ checkpoint:
   save_total_limit: 3
 
 hardware:
-  max_vram_gb: 6.4
+  max_vram_gb: 0
   safe_margin: 0.8
 
 logging:

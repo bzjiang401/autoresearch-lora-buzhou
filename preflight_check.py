@@ -2,11 +2,6 @@
 preflight_check.py
 
 Thin guardrails for the Agent-driven autoresearch loop.
-
-Usage:
-    uv run preflight_check.py --config config/user_session.yaml --stage pretrain
-    uv run preflight_check.py --config config/user_session.yaml --stage round
-    uv run preflight_check.py --config config/user_session.yaml --stage closeout
 """
 
 from __future__ import annotations
@@ -29,6 +24,8 @@ RESOURCE_HEAVY_KEYS = {
     ("training", "gradient_checkpointing"),
 }
 
+REQUIRED_DIRECTIONS = {"lora_alpha", "learning_rate", "lora_r", "target_modules", "dropout"}
+
 
 def load_yaml(path: str) -> dict[str, Any]:
     with open(path, "r", encoding="utf-8") as f:
@@ -48,6 +45,28 @@ def file_exists(path: str | None) -> bool:
 
 def get_nested(config: dict[str, Any], section: str, key: str) -> Any:
     return (config.get(section) or {}).get(key)
+
+
+def infer_domain(config: dict[str, Any]) -> str:
+    session = config.get("session") or {}
+    data = config.get("data") or {}
+    haystack = " ".join(
+        str(value)
+        for value in (
+            session.get("goal", ""),
+            data.get("dataset_name", ""),
+            data.get("source", ""),
+            data.get("train_file", ""),
+        )
+    ).lower()
+    if any(token in haystack for token in ("医疗", "医", "问诊", "症状", "用药", "huatuo")):
+        return "medical"
+    if any(
+        token in haystack
+        for token in ("代码", "编程", "技术", "tech", "api", "cyber", "安全", "stack-exchange")
+    ):
+        return "tech"
+    return "general"
 
 
 def changed_keys(current: dict[str, Any], reference: dict[str, Any]) -> list[tuple[str, str]]:
@@ -82,46 +101,72 @@ def has_pending_confirm(results: list[dict[str, str]]) -> bool:
     return any((row.get("status") or "").lower() == "pending_confirm" for row in reversed(results))
 
 
-def count_unique_directions(results: list[dict[str, str]]) -> int:
-    directions: set[str] = set()
+def classify_direction(text: str) -> str | None:
+    lowered = text.lower()
+    if "lora_alpha" in lowered or "alpha" in lowered:
+        return "lora_alpha"
+    if "learning_rate" in lowered or "lr=" in lowered or "lr " in lowered:
+        return "learning_rate"
+    if "lora_r" in lowered or "r=" in lowered:
+        return "lora_r"
+    if "target_modules" in lowered:
+        return "target_modules"
+    if "dropout" in lowered:
+        return "dropout"
+    return None
+
+
+def explored_or_skipped_directions(results: list[dict[str, str]], best_config_text: str) -> set[str]:
+    covered: set[str] = set()
     for row in results:
-        change = (row.get("config_changes") or "").lower()
-        if "baseline" in change or "confirm" in change:
-            continue
-        if "lora_alpha" in change or "alpha" in change:
-            directions.add("lora_alpha")
-        elif "learning_rate" in change or "lr=" in change or "lr " in change:
-            directions.add("learning_rate")
-        elif "lora_r" in change or "r=" in change:
-            directions.add("lora_r")
-        elif "target_modules" in change:
-            directions.add("target_modules")
-        elif "dropout" in change:
-            directions.add("dropout")
-        elif change:
-            directions.add(change)
-    return len(directions)
+        for source in (
+            row.get("config_changes") or "",
+            row.get("decision_reason") or "",
+            row.get("notes") or "",
+        ):
+            direction = classify_direction(source)
+            if direction:
+                covered.add(direction)
+
+    lowered_best = best_config_text.lower()
+    for direction in REQUIRED_DIRECTIONS:
+        if direction in lowered_best:
+            covered.add(direction)
+    return covered
 
 
 def has_prompt_eval(results: list[dict[str, str]]) -> bool:
     return any((row.get("prompt_eval_summary") or "").strip() for row in results)
 
 
+def prompt_eval_matches_domain(results: list[dict[str, str]], domain: str) -> bool:
+    summaries = " | ".join((row.get("prompt_eval_summary") or "") for row in results).lower()
+    if not summaries.strip():
+        return False
+    if domain == "medical":
+        return "med_" in summaries
+    if domain == "tech":
+        return "tech_" in summaries
+    return any(token in summaries for token in ("general_", "sanity_", "custom"))
+
+
 def best_config_has_next_steps(path: Path) -> bool:
     if not path.exists():
         return False
     text = path.read_text(encoding="utf-8", errors="ignore").lower()
-    markers = ["下一步", "建议", "follow-up", "next step", "next steps"]
-    return any(marker in text for marker in markers)
+    return any(marker in text for marker in ("下一步", "建议", "follow-up", "next step", "next steps"))
+
+
+def read_best_config_text(path: Path) -> str:
+    if not path.exists():
+        return ""
+    return path.read_text(encoding="utf-8", errors="ignore")
 
 
 def find_existing_smoke_logs(config_path: str) -> list[Path]:
     config_dir = Path(config_path).resolve().parent
     project_root = config_dir.parent
-    candidates = [
-        project_root / "logs",
-        Path.cwd() / "logs",
-    ]
+    candidates = [project_root / "logs", Path.cwd() / "logs"]
     found: list[Path] = []
     for folder in candidates:
         if folder.exists():
@@ -198,9 +243,7 @@ def check_round_stage(config: dict[str, Any], results_path: str) -> list[str]:
                 issues.append(f"当前配置相对 best.yaml 同时改动多个参数: {rendered}")
             if any(item in RESOURCE_HEAVY_KEYS for item in changed):
                 if not (config.get("training") or {}).get("require_mini_smoke_test"):
-                    issues.append(
-                        "本轮包含资源占用敏感参数改动，但 training.require_mini_smoke_test 未设为 true"
-                    )
+                    issues.append("本轮包含资源敏感参数改动，但 require_mini_smoke_test 未设为 true")
         except Exception as exc:  # pragma: no cover
             issues.append(f"读取 config/best.yaml 失败: {exc}")
 
@@ -216,9 +259,7 @@ def check_closeout_stage(config: dict[str, Any], results_path: str) -> list[str]
 
     min_experiments = int((config.get("training") or {}).get("min_experiments") or 0)
     if len(results) < min_experiments:
-        issues.append(
-            f"当前仅记录 {len(results)} 轮实验，少于 min_experiments={min_experiments}"
-        )
+        issues.append(f"当前仅记录 {len(results)} 轮实验，少于 min_experiments={min_experiments}")
 
     if has_pending_confirm(results):
         issues.append("仍存在 pending_confirm，不能直接收尾")
@@ -226,13 +267,17 @@ def check_closeout_stage(config: dict[str, Any], results_path: str) -> list[str]
     if not has_prompt_eval(results):
         issues.append("results.tsv 中缺少 prompt_eval_summary，说明定性评估未真正沉淀")
 
-    explored_directions = count_unique_directions(results)
-    if explored_directions < 2:
-        issues.append(
-            f"当前仅覆盖 {explored_directions} 个探索方向，研究深度不足，容易退化成浅层两轮验证"
-        )
+    domain = infer_domain(config)
+    if not prompt_eval_matches_domain(results, domain):
+        issues.append(f"定性评估与当前训练领域不匹配，当前领域应为: {domain}")
 
     best_config_path = Path(results_path).resolve().parent / "BEST_CONFIG.md"
+    best_config_text = read_best_config_text(best_config_path)
+    covered = explored_or_skipped_directions(results, best_config_text)
+    missing = sorted(REQUIRED_DIRECTIONS - covered)
+    if missing:
+        issues.append(f"以下搜索方向既未探索，也未明确记录跳过原因: {', '.join(missing)}")
+
     if not best_config_path.exists():
         issues.append("缺少 BEST_CONFIG.md，无法沉淀当前 best 的研究结论")
     elif not best_config_has_next_steps(best_config_path):
@@ -249,6 +294,7 @@ def print_result(stage: str, issues: list[str]) -> int:
         print("[OK] 检查通过，可以继续")
         print("=" * 60)
         return 0
+
     print("[FAIL] 检查未通过")
     for issue in issues:
         print(f" - {issue}")

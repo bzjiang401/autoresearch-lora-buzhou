@@ -53,9 +53,15 @@ data/
 # Logs and outputs
 *.log
 run.log
+logs/
+test*/
 results.tsv
+BEST_CONFIG.md
 resume_state.json
 safe_checkpoint/
+config/user_session.yaml
+config/*_session.yaml
+config/best.yaml
 
 # Generated reports
 *.html
