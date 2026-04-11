@@ -46,9 +46,9 @@ uv sync
 
 ## 文档入口
 
-- [START_HERE.md](/D:/autoresearch-lora-buzhou/START_HERE.md)
-- [AGENTS.md](/D:/autoresearch-lora-buzhou/AGENTS.md)
-- [QUICKSTART.md](/D:/autoresearch-lora-buzhou/QUICKSTART.md)
+- [START_HERE.md](START_HERE.md)
+- [AGENTS.md](AGENTS.md)
+- [QUICKSTART.md](QUICKSTART.md)
 - `playbook/`
 
 ## 主要脚本
