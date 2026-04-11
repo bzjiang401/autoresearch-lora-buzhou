@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Package managers
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+uv.lock
+
+# Project specific - LARGE FILES
+checkpoints/
+*.safetensors
+*.pth
+*.pt
+*.bin
+
+# Data files (user downloads)
+data/
+!data/.gitkeep
+
+# Logs and outputs
+*.log
+run.log
+results.tsv
+resume_state.json
+safe_checkpoint/
+
+# Generated reports
+*.html
+report*.html
+
+# OS files
+.DS_Store
+Thumbs.db
+nul

@@ -1,0 +1,54 @@
+# autoresearch-lora-buzhou 用户会话配置
+# 自动生成：2025-04-09
+
+# 基础模型
+base_model: "Qwen/Qwen2.5-3B"
+
+# LoRA 配置
+lora:
+  r: 8
+  alpha: 32              # 从 16 增加，增强学习能力
+  dropout: 0.1
+  target_modules:
+    - "q_proj"
+    - "v_proj"
+
+# 训练配置（根据 Smoke Test 优化）
+training:
+  learning_rate: 1.0e-4
+  batch_size: 1              # 降低以节省显存
+  gradient_accumulation_steps: 8  # 保持有效 batch_size
+  num_epochs: 1
+  max_seq_length: 512
+  time_budget: 120           # 120秒训练时长
+  warmup_ratio: 0.05
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  fp16: false
+  bf16: true
+  gradient_checkpointing: true  # 启用以节省显存
+
+# 数据配置
+data:
+  train_file: "data/processed/train.json"
+  val_file: "data/processed/val.json"
+  max_samples: null
+
+# Checkpoint 配置
+checkpoint:
+  output_dir: "checkpoints"
+  save_total_limit: 3
+
+# 硬件约束
+hardware:
+  max_vram_gb: 6.4
+  safe_margin: 0.8
+
+# 日志
+logging:
+  log_to_file: true
+  log_file: "run.log"
+
+# 卡死检测
+timeout:
+  stuck_detection_multiplier: 4

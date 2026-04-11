@@ -1,0 +1,60 @@
+# config/template.yaml
+# Agent 根据用户选择和本机环境填写此模板
+
+session:
+  goal: "中文医疗问答助手"
+  goal_confirmed: false
+  model_confirmed: false
+  data_confirmed: false
+  smoke_test_confirmed: false
+  startup_complete: false
+  startup_notes: ""
+
+base_model: "Qwen/Qwen2.5-3B"
+
+lora:
+  r: 8
+  alpha: 16
+  dropout: 0.1
+  target_modules:
+    - "q_proj"
+    - "v_proj"
+
+training:
+  learning_rate: 1.0e-4
+  batch_size: 2
+  gradient_accumulation_steps: 4
+  num_epochs: 1
+  max_seq_length: 512
+  time_budget: 60
+  min_experiments: 6
+  strategy: "balanced"
+  warmup_ratio: 0.05
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  fp16: false
+  bf16: true
+  gradient_checkpointing: false
+  require_mini_smoke_test: false
+
+data:
+  train_file: "data/processed/train.json"
+  val_file: "data/processed/val.json"
+  max_samples: null
+  source: "recommended"
+  dataset_name: ""
+
+checkpoint:
+  output_dir: "checkpoints"
+  save_total_limit: 3
+
+hardware:
+  max_vram_gb: 6.4
+  safe_margin: 0.8
+
+logging:
+  log_to_file: true
+  log_file: "run.log"
+
+timeout:
+  stuck_detection_multiplier: 4

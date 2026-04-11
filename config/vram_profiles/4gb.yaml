@@ -1,0 +1,30 @@
+# 4GB VRAM 配置
+# 适合：Qwen2.5-0.5B, Phi-2
+
+base_model: "Qwen/Qwen2.5-0.5B"
+
+lora:
+  r: 4
+  alpha: 8
+  dropout: 0.1
+  target_modules:
+    - "q_proj"
+    - "v_proj"
+
+training:
+  learning_rate: 1e-4
+  batch_size: 1
+  gradient_accumulation_steps: 8
+  num_epochs: 1
+  max_seq_length: 256
+  time_budget: 60
+  warmup_ratio: 0.05
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  fp16: true
+  bf16: false
+  gradient_checkpointing: true
+
+hardware:
+  max_vram_gb: 3.2        # 80% of 4GB
+  safe_margin: 0.8
