@@ -110,11 +110,17 @@ Agent 必须先问清：
 |------|---------|
 | 4GB | Qwen/Qwen2.5-0.5B |
 | 6GB | Qwen/Qwen2.5-1.5B |
-| 8GB | Qwen/Qwen2.5-3B |
-| 12GB | Qwen/Qwen2.5-7B |
-| 24GB+ | Qwen/Qwen2.5-14B |
+| 8GB | Qwen/Qwen2.5-1.5B（3B 只在 Smoke Test 明确安全时再尝试） |
+| 12GB | Qwen/Qwen2.5-3B |
+| 16GB | Qwen/Qwen2.5-3B（7B 往往需要 Q-LoRA，不作为当前仓库默认推荐） |
+| 24GB+ | Qwen/Qwen2.5-7B |
 
 也允许用户输入任意 HuggingFace 模型 ID。
+
+注意：
+- 模型推荐按“当前仓库更容易直接训练成功”来给，不按“理论最大可加载模型”来给。
+- 12GB / 16GB 不要默认推荐 7B 标准 LoRA。
+- 如果用户坚持在 12GB / 16GB 尝试 7B，应明确说明这通常要改走 Q-LoRA（4-bit）路径。
 
 确认后下载：
 
@@ -206,6 +212,7 @@ session:
 - `base_model`
 - `data.source`
 - `data.dataset_name`
+- `quantization.load_in_4bit`（如果用户确认使用 Q-LoRA）
 - 当前安全参数
 - `training.require_mini_smoke_test`
 
@@ -383,6 +390,7 @@ uv run check_env.py
 
 ```bash
 uv run smoke_test.py --model [模型ID] --data [数据路径]
+uv run smoke_test.py --model [模型ID] --data [数据路径] --load-in-4bit
 ```
 
 ### download_model.py
@@ -410,6 +418,7 @@ uv run preflight_check.py --config config/user_session.yaml --stage closeout
 
 ```bash
 uv run finetune.py --config config/user_session.yaml
+uv run finetune.py --config config/user_session.yaml --load-in-4bit
 ```
 
 ### generate.py

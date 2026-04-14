@@ -1,11 +1,11 @@
-# 12GB+ VRAM 配置
-# 适合：Qwen2.5-7B, Llama-3.1-8B
+# 12GB VRAM profile
+# Safe starter for the current standard-LoRA workflow; do not default to 7B here
 
-base_model: "Qwen/Qwen2.5-7B"
+base_model: "Qwen/Qwen2.5-3B"
 
 lora:
   r: 8
-  alpha: 32
+  alpha: 16
   dropout: 0.1
   target_modules:
     - "q_proj"
@@ -14,9 +14,9 @@ lora:
     - "o_proj"
 
 training:
-  learning_rate: 5e-4
-  batch_size: 4
-  gradient_accumulation_steps: 2
+  learning_rate: 1e-4
+  batch_size: 1
+  gradient_accumulation_steps: 8
   num_epochs: 1
   max_seq_length: 512
   time_budget: 120
@@ -25,8 +25,8 @@ training:
   max_grad_norm: 1.0
   fp16: false
   bf16: true
-  gradient_checkpointing: false
+  gradient_checkpointing: true
 
 hardware:
-  max_vram_gb: 9.6        # 80% of 12GB
+  max_vram_gb: 9.6
   safe_margin: 0.8

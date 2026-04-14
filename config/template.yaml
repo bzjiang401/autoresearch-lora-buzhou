@@ -12,6 +12,12 @@ session:
 
 base_model: ""
 
+quantization:
+  load_in_4bit: false
+  bnb_4bit_quant_type: "nf4"
+  bnb_4bit_compute_dtype: "bfloat16"
+  bnb_4bit_use_double_quant: true
+
 lora:
   r: 8
   alpha: 16
@@ -41,6 +47,7 @@ data:
   train_file: ""
   val_file: ""
   max_samples: null
+  max_val_samples: null
   source: ""
   dataset_name: ""
 

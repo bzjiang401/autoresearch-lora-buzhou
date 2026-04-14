@@ -1,8 +1,7 @@
-# 8GB VRAM 配置（推荐）
-# 适合：Qwen2.5-3B, Phi-3-mini
-# 本项目验证的配置
+# 8GB VRAM profile
+# Safe starter default for direct use; 3B should be treated as an advanced attempt
 
-base_model: "Qwen/Qwen2.5-3B"
+base_model: "Qwen/Qwen2.5-1.5B"
 
 lora:
   r: 8
@@ -10,14 +9,12 @@ lora:
   dropout: 0.1
   target_modules:
     - "q_proj"
-    - "k_proj"
     - "v_proj"
-    - "o_proj"
 
 training:
   learning_rate: 1e-4
-  batch_size: 2
-  gradient_accumulation_steps: 4
+  batch_size: 1
+  gradient_accumulation_steps: 8
   num_epochs: 1
   max_seq_length: 512
   time_budget: 60
@@ -26,8 +23,8 @@ training:
   max_grad_norm: 1.0
   fp16: false
   bf16: true
-  gradient_checkpointing: false
+  gradient_checkpointing: true
 
 hardware:
-  max_vram_gb: 6.4        # 80% of 8GB
+  max_vram_gb: 6.4
   safe_margin: 0.8
