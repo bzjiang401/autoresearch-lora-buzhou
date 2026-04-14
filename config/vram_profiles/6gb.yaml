@@ -1,5 +1,5 @@
-# 6GB VRAM 配置
-# 适合：Qwen2.5-1.5B
+# 6GB VRAM profile
+# Safe starter for the current standard-LoRA workflow
 
 base_model: "Qwen/Qwen2.5-1.5B"
 
@@ -13,8 +13,8 @@ lora:
 
 training:
   learning_rate: 1e-4
-  batch_size: 2
-  gradient_accumulation_steps: 4
+  batch_size: 1
+  gradient_accumulation_steps: 8
   num_epochs: 1
   max_seq_length: 512
   time_budget: 60
@@ -26,5 +26,5 @@ training:
   gradient_checkpointing: true
 
 hardware:
-  max_vram_gb: 4.8        # 80% of 6GB
+  max_vram_gb: 4.8
   safe_margin: 0.8
