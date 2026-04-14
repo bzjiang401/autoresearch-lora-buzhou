@@ -33,7 +33,7 @@ Agent 负责完成：
 ## 快速开始
 
 ```bash
-git clone https://github.com/your-org/autoresearch-lora-buzhou
+git clone https://github.com/bzjiang401/autoresearch-lora-buzhou.git
 cd autoresearch-lora-buzhou
 uv sync
 ```
