@@ -65,6 +65,7 @@ config/best.yaml
 # Generated reports
 *.html
 report*.html
+!docs/index.html
 
 # OS files
 .DS_Store

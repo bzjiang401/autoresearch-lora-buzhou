@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AutoResearch LoRA | 本地 LoRA 微调工具</title>
+  <meta name="description" content="AutoResearch LoRA 是一个面向个人开发者和小团队的本地 LoRA 微调工具，把目标确认、环境检测、Smoke Test、baseline 和参数探索整理成可复用流程。" />
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --paper: #ffffff;
+      --ink: #162033;
+      --muted: #667386;
+      --line: #e1e7ef;
+      --soft: #eef6f2;
+      --soft-blue: #eef4ff;
+      --green: #2f8f5b;
+      --green-dark: #17623d;
+      --blue: #2f6fbd;
+      --amber: #b7791f;
+      --radius: 10px;
+      --max: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: linear-gradient(180deg, #ffffff 0%, var(--bg) 54%, #f3f6f9 100%);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      line-height: 1.68;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    .wrap { width: min(var(--max), calc(100% - 40px)); margin: 0 auto; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, .9);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+    nav { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 850; }
+    .mark {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      color: #fff;
+      background: var(--green);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13px;
+    }
+    .navlinks { display: flex; align-items: center; gap: 18px; color: var(--muted); font-size: 14px; }
+    .navlinks a:hover { color: var(--green-dark); }
+
+    section { padding: 74px 0; border-top: 1px solid var(--line); }
+    .hero {
+      padding: 92px 0 70px;
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 48px;
+      align-items: center;
+      border-top: 0;
+    }
+    .eyebrow {
+      display: inline-flex;
+      padding: 6px 10px;
+      color: var(--green-dark);
+      background: var(--soft);
+      border: 1px solid #cfe5d8;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 750;
+    }
+    h1 {
+      margin: 20px 0 18px;
+      font-size: clamp(40px, 5.8vw, 66px);
+      line-height: 1.04;
+      letter-spacing: 0;
+    }
+    h2 {
+      margin: 0 0 14px;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+    h3 { margin: 0 0 10px; font-size: 19px; line-height: 1.35; }
+    p { margin: 0; color: var(--muted); }
+    .hero-copy { max-width: 660px; margin-bottom: 28px; font-size: 18px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font-weight: 760;
+      box-shadow: 0 1px 0 rgba(23, 32, 51, .04);
+    }
+    .btn.primary { color: #fff; background: var(--green); border-color: var(--green); }
+
+    .panel,
+    .card,
+    .step,
+    .asset,
+    .shot,
+    .cta {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 8px 30px rgba(23, 32, 51, .04);
+    }
+    .panel { padding: 24px; box-shadow: 0 20px 60px rgba(23, 32, 51, .08); }
+    .prompt-box {
+      margin-top: 18px;
+      padding: 18px;
+      border: 1px solid #d8e5dd;
+      border-radius: 8px;
+      background: #fbfdfc;
+      color: #244334;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .meta div {
+      padding: 14px;
+      border-radius: 8px;
+      background: #f7faf8;
+      border: 1px solid #dfeae4;
+    }
+    .meta b { display: block; color: var(--green-dark); font-size: 22px; line-height: 1.1; }
+    .meta span { color: var(--muted); font-size: 13px; }
+
+    .section-lead { max-width: 780px; margin-bottom: 32px; font-size: 17px; }
+    .grid { display: grid; gap: 18px; }
+    .grid.three { grid-template-columns: repeat(3, 1fr); }
+    .card { padding: 22px; min-height: 150px; }
+    .card strong {
+      display: inline-flex;
+      margin-bottom: 12px;
+      color: var(--green-dark);
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .steps { counter-reset: step; display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+    .step { position: relative; padding: 20px; min-height: 162px; }
+    .step::before {
+      counter-increment: step;
+      content: "0" counter(step);
+      display: inline-flex;
+      margin-bottom: 16px;
+      color: var(--green);
+      font-family: Consolas, "Courier New", monospace;
+      font-weight: 900;
+    }
+
+    .assets-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .asset { padding: 16px; background: #fbfcfe; }
+    .asset code { display: block; margin-bottom: 8px; color: var(--blue); font-size: 15px; font-weight: 800; }
+
+    .shots { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    .shot { overflow: hidden; }
+    .shot img { display: block; width: 100%; height: auto; background: #f4f6f8; }
+    .shot figcaption { padding: 14px 16px 16px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+    .shot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+
+    .stat { margin-top: 14px; display: flex; align-items: baseline; gap: 8px; }
+    .stat b { color: var(--green-dark); font-size: 34px; line-height: 1; }
+    .note {
+      padding: 18px 20px;
+      border-left: 4px solid var(--green);
+      border-radius: 0 8px 8px 0;
+      background: var(--soft);
+      color: #244334;
+    }
+    .cta {
+      padding: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 22px;
+      box-shadow: 0 20px 50px rgba(23, 32, 51, .07);
+    }
+    footer { padding: 30px 0 44px; color: var(--muted); font-size: 14px; }
+
+    @media (max-width: 940px) {
+      .hero { grid-template-columns: 1fr; padding-top: 72px; }
+      .grid.three,
+      .steps,
+      .assets-list,
+      .shot-grid,
+      .meta { grid-template-columns: 1fr; }
+      .navlinks { display: none; }
+      .cta { display: block; }
+      .cta .actions { margin-top: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="wrap">
+      <a class="brand" href="#"><span class="mark">LoRA</span><span>AutoResearch LoRA</span></a>
+      <div class="navlinks">
+        <a href="#start">适合谁</a>
+        <a href="#workflow">流程</a>
+        <a href="#outputs">产出</a>
+        <a href="#results">效果</a>
+        <a href="https://github.com/bzjiang401/autoresearch-lora-buzhou">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="wrap hero">
+      <div>
+        <span class="eyebrow">Local LoRA · Agent Workflow</span>
+        <h1>给新手的本地 LoRA 微调工作台</h1>
+        <p class="hero-copy">AutoResearch LoRA 把 Karpathy Autoresearch 的自动实验闭环思路迁移到本地 LoRA 微调里。用户只需要先说清训练目标和数据来源，Agent 负责把环境检测、Smoke Test、baseline、参数探索和结果沉淀串成一条可复用流程。</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/bzjiang401/autoresearch-lora-buzhou">查看 GitHub</a>
+          <a class="btn" href="#workflow">查看流程</a>
+          <a class="btn" href="#results">查看效果</a>
+        </div>
+      </div>
+      <aside class="panel">
+        <h3>一句话开始</h3>
+        <p>它面向想用自己领域数据训练小模型的人，先把第一轮实验跑通，再让 Agent 按规则做单变量探索和结果记录。</p>
+        <div class="prompt-box">我想训练一个中文医疗问答助手。<br />请先检查我的环境，再推荐适合本机显存的 LoRA 配置，并帮我跑第一轮 baseline。</div>
+        <div class="meta">
+          <div><b>LoRA</b><span>本地微调主线</span></div>
+          <div><b>Agent</b><span>自动实验闭环</span></div>
+          <div><b>Report</b><span>结果可复盘</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="start">
+      <div class="wrap">
+        <h2>它适合解决什么问题</h2>
+        <p class="section-lead">很多人有领域数据，也想试一次微调，但第一步常常卡在环境、显存、数据格式、参数选择和结果记录。这个项目把这些容易混乱的环节拆成明确步骤，让新手能跟着 Agent 完成一轮可信实验。</p>
+        <div class="grid three">
+          <div class="card">
+            <strong>For beginners</strong>
+            <h3>降低第一次微调的门槛</h3>
+            <p>不用先掌握完整训练框架，从目标确认、环境检测和 Smoke Test 开始，把第一轮流程跑通。</p>
+          </div>
+          <div class="card">
+            <strong>For builders</strong>
+            <h3>快速验证垂直助手方向</h3>
+            <p>可以接入医疗、法律、客服、代码等领域数据，观察 LoRA 微调后输出是否更贴近目标场景。</p>
+          </div>
+          <div class="card">
+            <strong>For research</strong>
+            <h3>避免凭感觉调参数</h3>
+            <p>每轮只改一个变量，记录 baseline、confirm、best 和失败原因，让实验结论更容易复盘。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <div class="wrap">
+        <h2>从一句目标到第一轮 baseline</h2>
+        <p class="section-lead">项目核心是一条命令行和 Agent 协作流程。关键节点由用户确认，进入自动微调后，Agent 按规则自主完成实验循环。</p>
+        <div class="steps">
+          <div class="step">
+            <h3>目标确认</h3>
+            <p>先明确训练领域、语言偏好、效果目标和可接受的资源预算。</p>
+          </div>
+          <div class="step">
+            <h3>环境检测</h3>
+            <p>检查 Python、CUDA、PyTorch、GPU、显存和基础依赖状态。</p>
+          </div>
+          <div class="step">
+            <h3>数据准备</h3>
+            <p>接入 HuggingFace 数据集或本地 JSON / JSONL，并校验训练字段。</p>
+          </div>
+          <div class="step">
+            <h3>Smoke Test</h3>
+            <p>先做小规模运行，确认模型加载、数据处理和显存安全。</p>
+          </div>
+          <div class="step">
+            <h3>自动探索</h3>
+            <p>建立 baseline 后，按单变量规则探索参数并更新 best。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="outputs">
+      <div class="wrap">
+        <h2>跑完后留下可复盘资产</h2>
+        <p class="section-lead">一次训练的价值不只在终端输出。项目会把过程、参数、结论和模型产物整理成后续能恢复、交接和继续实验的材料。</p>
+        <div class="assets-list">
+          <div class="asset"><code>results.tsv</code><p>记录每轮实验参数、指标、耗时、checkpoint 和决策结果。</p></div>
+          <div class="asset"><code>BEST_CONFIG.md</code><p>沉淀当前最佳配置、有效参数变化、定量结果和下一步建议。</p></div>
+          <div class="asset"><code>checkpoints/</code><p>保存 baseline、confirm、best 等阶段性模型产物。</p></div>
+          <div class="asset"><code>config/user_session.yaml</code><p>固化训练目标、模型、数据、Smoke Test 结论和安全参数。</p></div>
+          <div class="asset"><code>preflight check</code><p>训练前和每轮关键变更前做检查，减少显存和配置风险。</p></div>
+          <div class="asset"><code>resume state</code><p>中断后可恢复，减少重复踩坑和重新整理上下文的成本。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="results">
+      <div class="wrap">
+        <h2>效果示意</h2>
+        <p class="section-lead">下面来自过往已发表的本地实验材料。它们展示的重点是：baseline 输出和 best 输出能并排比较，参数探索能落到清晰结论上。</p>
+        <div class="shots">
+          <figure class="shot">
+            <img src="assets/parameter-summary.png" alt="参数探索总结截图" />
+            <figcaption>参数探索总结：记录哪些方向有效，哪些方向因为时间预算或风险被跳过。</figcaption>
+          </figure>
+          <div class="shot-grid">
+            <figure class="shot">
+              <img src="assets/medical-baseline-best.png" alt="医疗问答 baseline 与 best 输出对比" />
+              <figcaption>医疗问答：对比 baseline 与 best 的完整度、具体性和回答结构。</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="assets/legal-contract-baseline-best.png" alt="法律合同问答 baseline 与 best 输出对比" />
+              <figcaption>法律问答：对比微调前后在问答结构、知识点组织和可读性上的变化。</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="note">这个项目的重点是让个人开发者把第一次 LoRA 微调做得更有把握：先跑通，再记录，再复验，再沉淀。它不追求一次性给出神奇参数，而是把实验过程整理成能持续迭代的工作流。</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap cta">
+        <div>
+          <h2>开始第一轮本地 LoRA 实验</h2>
+          <p>准备好训练目标和一份领域数据后，就可以让 Agent 从环境检测开始，逐步完成 baseline 和自动参数探索。</p>
+        </div>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/bzjiang401/autoresearch-lora-buzhou">Open GitHub</a>
+          <a class="btn" href="#workflow">流程概览</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">AutoResearch LoRA · Inspired by Karpathy Autoresearch</div>
+  </footer>
+</body>
+</html>
